@@ -1,0 +1,1155 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Recherche Info Magasin — SOURCE</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: #f1f5f9;
+      border-radius: 9999px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen antialiased">
+  <!-- Barre supérieure légère -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-blue-600 text-white font-bold flex items-center justify-center shrink-0 shadow-sm">
+          M
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-sm sm:text-base font-bold text-slate-900 truncate">Recherche Info Magasin</h1>
+          <p id="sourceStatusText" class="text-xs text-slate-500 truncate">Chargement de la base SOURCE...</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <button
+          type="button"
+          id="resetSourceBtn"
+          title="Réinitialiser la base locale"
+          class="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-white hover:bg-slate-100 border border-slate-200 text-slate-600 transition"
+        >
+          <span>Réinitialiser</span>
+        </button>
+        <label for="sourceFileInput" class="cursor-pointer inline-flex items-center gap-2 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-blue-600 hover:bg-blue-700 text-white shadow-sm transition">
+          <span>Actualiser SOURCE (CSV / JSON)</span>
+        </label>
+        <input id="sourceFileInput" type="file" accept=".csv,.json,.txt" class="hidden" />
+      </div>
+    </div>
+  </header>
+
+  <!-- Bandeau d'état / notification non bloquant -->
+  <div id="toastBanner" class="fixed bottom-5 right-5 z-50 hidden max-w-sm bg-slate-900 text-white text-xs sm:text-sm px-4 py-3 rounded-2xl shadow-lg border border-slate-700 transition">
+    <span id="toastMessage"></span>
+  </div>
+
+  <main class="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-10">
+    <!-- Bloc de recherche central -->
+    <section class="max-w-3xl mx-auto bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-7">
+      <div class="text-center mb-6">
+        <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 mb-2">
+          Base SOURCE • Nom ou Code Prolog
+        </span>
+        <h2 class="text-xl sm:text-2xl font-bold text-slate-900">Trouver toutes les informations d'un magasin</h2>
+        <p class="text-sm text-slate-500 mt-1">
+          Saisissez un nom de magasin (ex. <span class="font-medium text-slate-700">AIRE S/LA LYS</span>), un code Prolog (ex. <span class="font-medium text-slate-700">70455</span>), un code Thalès ou un EAN.
+        </p>
+      </div>
+
+      <form id="searchForm" class="relative" autocomplete="off">
+        <div class="flex flex-col sm:flex-row gap-2.5">
+          <div class="relative flex-1">
+            <input
+              id="searchInput"
+              type="text"
+              placeholder="Nom du magasin, code Prolog, Thalès ou EAN..."
+              aria-label="Nom du magasin ou code Prolog"
+              class="w-full px-4 py-3.5 pr-10 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:border-blue-600 focus:ring-4 focus:ring-blue-600/10 outline-none text-sm sm:text-base transition"
+            />
+            <button
+              type="button"
+              id="clearSearchBtn"
+              title="Effacer la recherche"
+              class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1 rounded-lg transition"
+            >
+              ✕
+            </button>
+          </div>
+          <button
+            type="submit"
+            class="px-6 py-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white font-semibold text-sm sm:text-base shadow-sm transition shrink-0"
+          >
+            Rechercher
+          </button>
+        </div>
+
+        <!-- Liste des suggestions instantanées -->
+        <div
+          id="suggestionsBox"
+          class="hidden mt-2 bg-white border border-slate-200 rounded-2xl shadow-xl max-h-72 overflow-y-auto custom-scrollbar divide-y divide-slate-100"
+        ></div>
+      </form>
+
+      <!-- Filtres rapides légers -->
+      <div class="mt-4 pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="font-medium text-slate-600">Format :</span>
+          <button type="button" data-filter-format="ALL" class="format-pill px-2.5 py-1 rounded-lg font-medium bg-blue-600 text-white transition">Tous</button>
+          <button type="button" data-filter-format="HYP" class="format-pill px-2.5 py-1 rounded-lg font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 transition">HYP</button>
+          <button type="button" data-filter-format="SUP" class="format-pill px-2.5 py-1 rounded-lg font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 transition">SUP</button>
+        </div>
+        <div id="matchCountText" class="text-slate-500">Prêt</div>
+      </div>
+    </section>
+
+    <!-- Message d'aide / absence de résultat -->
+    <section id="emptyStateSection" class="max-w-3xl mx-auto mt-6">
+      <div id="emptyStateCard" class="bg-white rounded-2xl border border-dashed border-slate-300 p-6 text-center text-sm text-slate-500">
+        Commencez à taper dans la barre de recherche ou cliquez dessus pour parcourir les magasins disponibles. Toute case vide s'affiche automatiquement en <span class="font-semibold text-slate-700">N/C</span>.
+      </div>
+    </section>
+
+    <!-- Fiche détaillée du magasin sélectionné -->
+    <section id="storeDetailSection" class="hidden mt-8 space-y-6">
+      <!-- En-tête fiche magasin -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div>
+          <div class="flex flex-wrap items-center gap-2 mb-1.5">
+            <span id="detailPrologBadge" class="px-2.5 py-0.5 rounded-lg text-xs font-bold bg-blue-100 text-blue-800">Prolog : N/C</span>
+            <span id="detailFormatBadge" class="px-2.5 py-0.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700">Format : N/C</span>
+            <span id="detailIntFranBadge" class="px-2.5 py-0.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700">N/C</span>
+          </div>
+          <h3 id="detailStoreName" class="text-xl sm:text-2xl font-bold text-slate-900">Magasin</h3>
+          <p id="detailRegionLine" class="text-xs sm:text-sm text-slate-500 mt-1">Région : N/C • Groupe : N/C</p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 shrink-0">
+          <button
+            type="button"
+            id="toggleNcBtn"
+            class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 transition"
+          >
+            Masquer les N/C
+          </button>
+          <button
+            type="button"
+            id="copySummaryBtn"
+            class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium bg-blue-600 hover:bg-blue-700 text-white transition"
+          >
+            Copier la fiche
+          </button>
+        </div>
+      </div>
+
+      <div id="sectionsContainer" class="space-y-5"></div>
+    </section>
+  </main>
+
+  <script>
+    const SOURCE_COLUMNS = [
+      "Format",
+      "Int_Fran",
+      "regionMkt",
+      "Label_Magasin",
+      "EAN_Mag",
+      "Code_Thales",
+      "Prolog",
+      "Id magasin",
+      "BCP : EAN 13 / GLN / LFD",
+      "Groupe Régions",
+      "Téléphone Magasin",
+      "Prénom NOM DM",
+      "Email Directeur",
+      "Prenom Nom DTI/DTF",
+      "Conseiller de Franchise / DR",
+      "Prénom NOM partenaire (si différent du Directeur)",
+      "Email Partenaire (si différent du Directeur)",
+      "COF",
+      "Entrepôt Epicerie",
+      "Entrepôt Frais",
+      "Entrepôt Brasserie",
+      "Entrepôt Alcool",
+      "Entrepôt Non Al",
+      "Entrepôt Surgelés",
+      "Entrepôt C. (Parf/Pdts ethniques)",
+      "Nom Entrepôt Textile",
+      "Entrepôt F&L",
+      "Entrepôt Marée",
+      "Entrepôt Boucherie",
+      "Heures télécollecte Ent. Epicerie",
+      "Heures télécollecte Ent. Frais",
+      "Heures télécollecte Ent. Brasserie",
+      "Heures télécollecte Ent. Alcool",
+      "Heures télécollecte Ent. Non Al",
+      "Heures télécollecte Ent. Surgelés",
+      "Heures télécollecte Ent. C (Parf/Pdts ethniques)",
+      "Heures télécollecte Ent. F&L",
+      "Heures télécollecte Ent. Marée",
+      "Heures télécollecte Ent. Boucherie",
+      "Service clients central (FR_Appro)",
+      "Service clients MJB",
+      "Service clients magasins région",
+      "Service clients Non alimentaire",
+      "Numéro Téléphone Entrepôt AB",
+      "Numéro Téléphone Entrepôt Frais",
+      "Numéro Téléphone Entrepôt Brasserie",
+      "Numéro Téléphone Entrepôt Alcool",
+      "Numéro Téléphone Entrepôt Non Alimentaire",
+      "Numéro Téléphone Entrepôt Surgelés",
+      "Numéro Téléphone Entrepôt C",
+      "Numéro Téléphone Entrepôt Textile",
+      "Mail Responsable de Pôle Ambiance Marché",
+      "Mail Manager Poissonnerie",
+      "Mail Manager F&L",
+      "Mail Manager Boucherie",
+      "Mail Manager PLS",
+      "Mail Responsable de Pôles OP's",
+      "Mail Manager Liquide",
+      "Mail Manager Droguerie",
+      "Mail Manager Parfumerie",
+      "Mail Manager Epicerie",
+      "Mail Manager Parapharmacie",
+      "Mail Manager Performance Financière"
+    ];
+
+    const SECTIONS_CONFIG = [
+      {
+        title: "Informations générales & direction",
+        subtitle: "Identification du magasin, encadrement et téléphone principal",
+        fields: [
+          { col: "Label_Magasin", label: "Nom du magasin", kind: "text" },
+          { col: "Prolog", label: "Code Prolog", kind: "code" },
+          { col: "Id magasin", label: "ID Magasin", kind: "code" },
+          { col: "Code_Thales", label: "Code Thalès", kind: "code" },
+          { col: "EAN_Mag", label: "EAN Magasin", kind: "code" },
+          { col: "BCP : EAN 13 / GLN / LFD", label: "BCP : EAN 13 / GLN / LFD", kind: "code" },
+          { col: "Format", label: "Format", kind: "text" },
+          { col: "Int_Fran", label: "Intégré / Franchisé", kind: "text" },
+          { col: "regionMkt", label: "Région", kind: "text" },
+          { col: "Groupe Régions", label: "Groupe Régions", kind: "text" },
+          { col: "Téléphone Magasin", label: "Téléphone Magasin", kind: "phone" },
+          { col: "Prénom NOM DM", label: "Prénom NOM DM", kind: "text" },
+          { col: "Email Directeur", label: "Email Directeur", kind: "email" },
+          { col: "Prenom Nom DTI/DTF", label: "Prénom Nom DTI/DTF", kind: "text" },
+          { col: "Conseiller de Franchise / DR", label: "Conseiller de Franchise / DR", kind: "text" },
+          { col: "Prénom NOM partenaire (si différent du Directeur)", label: "Prénom NOM partenaire", kind: "text" },
+          { col: "Email Partenaire (si différent du Directeur)", label: "Email Partenaire", kind: "email" },
+          { col: "COF", label: "COF", kind: "text" }
+        ]
+      },
+      {
+        title: "Entrepôts de rattachement",
+        subtitle: "Affectation logistique par rayon / famille",
+        fields: [
+          { col: "Entrepôt Epicerie", label: "Entrepôt Épicerie", kind: "text" },
+          { col: "Entrepôt Frais", label: "Entrepôt Frais", kind: "text" },
+          { col: "Entrepôt Brasserie", label: "Entrepôt Brasserie", kind: "text" },
+          { col: "Entrepôt Alcool", label: "Entrepôt Alcool", kind: "text" },
+          { col: "Entrepôt Non Al", label: "Entrepôt Non Al", kind: "text" },
+          { col: "Entrepôt Surgelés", label: "Entrepôt Surgelés", kind: "text" },
+          { col: "Entrepôt C. (Parf/Pdts ethniques)", label: "Entrepôt C. (Parf/Pdts ethniques)", kind: "text" },
+          { col: "Nom Entrepôt Textile", label: "Nom Entrepôt Textile", kind: "text" },
+          { col: "Entrepôt F&L", label: "Entrepôt F&L", kind: "text" },
+          { col: "Entrepôt Marée", label: "Entrepôt Marée", kind: "text" },
+          { col: "Entrepôt Boucherie", label: "Entrepôt Boucherie", kind: "text" }
+        ]
+      },
+      { title: "Heures de télécollecte", subtitle: "Horaires de télécollecte par entrepôt", fields: [
+          { col: "Heures télécollecte Ent. Epicerie", label: "Télécollecte Épicerie", kind: "text" },
+          { col: "Heures télécollecte Ent. Frais", label: "Télécollecte Frais", kind: "text" },
+          { col: "Heures télécollecte Ent. Brasserie", label: "Télécollecte Brasserie", kind: "text" },
+          { col: "Heures télécollecte Ent. Alcool", label: "Télécollecte Alcool", kind: "text" },
+          { col: "Heures télécollecte Ent. Non Al", label: "Télécollecte Non Al", kind: "text" },
+          { col: "Heures télécollecte Ent. Surgelés", label: "Télécollecte Surgelés", kind: "text" },
+          { col: "Heures télécollecte Ent. C (Parf/Pdts ethniques)", label: "Télécollecte C (Parf/Pdts ethniques)", kind: "text" },
+          { col: "Heures télécollecte Ent. F&L", label: "Télécollecte F&L", kind: "text" },
+          { col: "Heures télécollecte Ent. Marée", label: "Télécollecte Marée", kind: "text" },
+          { col: "Heures télécollecte Ent. Boucherie", label: "Télécollecte Boucherie", kind: "text" }
+        ] },
+        { title: "Services clients & contacts", subtitle: "Assistance et adresses mail des managers / responsables", fields: [
+          { col: "Service clients central (FR_Appro)", label: "Service clients central (FR_Appro)", kind: "phone" },
+          { col: "Service clients MJB", label: "Service clients MJB", kind: "phone" },
+          { col: "Service clients magasins région", label: "Service clients magasins région", kind: "phone" },
+          { col: "Service clients Non alimentaire", label: "Service clients Non alimentaire", kind: "phone" },
+          { col: "Numéro Téléphone Entrepôt AB", label: "Tél. Entrepôt AB", kind: "phone" },
+          { col: "Numéro Téléphone Entrepôt Frais", label: "Tél. Entrepôt Frais", kind: "phone" },
+          { col: "Numéro Téléphone Entrepôt Brasserie", label: "Tél. Entrepôt Brasserie", kind: "phone" },
+          { col: "Numéro Téléphone Entrepôt Alcool", label: "Tél. Entrepôt Alcool", kind: "phone" },
+          { col: "Numéro Téléphone Entrepôt Non Alimentaire", label: "Tél. Entrepôt Non Alimentaire", kind: "phone" },
+          { col: "Numéro Téléphone Entrepôt Surgelés", label: "Tél. Entrepôt Surgelés", kind: "phone" },
+          { col: "Numéro Téléphone Entrepôt C", label: "Tél. Entrepôt C", kind: "phone" },
+          { col: "Numéro Téléphone Entrepôt Textile", label: "Tél. Entrepôt Textile", kind: "phone" },
+          { col: "Mail Responsable de Pôle Ambiance Marché", label: "Mail Resp. Pôle Ambiance Marché", kind: "email" },
+          { col: "Mail Manager Poissonnerie", label: "Mail Manager Poissonnerie", kind: "email" },
+          { col: "Mail Manager F&L", label: "Mail Manager F&L", kind: "email" },
+          { col: "Mail Manager Boucherie", label: "Mail Manager Boucherie", kind: "email" },
+          { col: "Mail Manager PLS", label: "Mail Manager PLS", kind: "email" },
+          { col: "Mail Responsable de Pôles OP's", label: "Mail Resp. Pôles OP's", kind: "email" },
+          { col: "Mail Manager Liquide", label: "Mail Manager Liquide", kind: "email" },
+          { col: "Mail Manager Droguerie", label: "Mail Manager Droguerie", kind: "email" },
+          { col: "Mail Manager Parfumerie", label: "Mail Manager Parfumerie", kind: "email" },
+          { col: "Mail Manager Epicerie", label: "Mail Manager Epicerie", kind: "email" },
+          { col: "Mail Manager Parapharmacie", label: "Mail Manager Parapharmacie", kind: "email" },
+          { col: "Mail Manager Performance Financière", label: "Mail Manager Performance Financière", kind: "email" }
+        ] }
+    ];
+
+    /**
+     * Jeu de démonstration représentatif de SOURCE (incluant AIRE S/LA LYS et des fiches partiellement vides).
+     * Utilisable immédiatement en prévisualisation et remplaçable en 1 clic via "Actualiser SOURCE (CSV / JSON)".
+     */
+    const INITIAL_SAMPLE_STORES = [
+      {
+        Format: "HYP",
+        Int_Fran: "INTEGRES",
+        regionMkt: "DTI NORD EST",
+        Label_Magasin: "AIRE S/LA LYS",
+        EAN_Mag: "3021080314300",
+        Code_Thales: "FRA301",
+        Prolog: "70455",
+        "Id magasin": "5471",
+        "BCP : EAN 13 / GLN / LFD": "3021080314300",
+        "Groupe Régions": "DTI NORD EST",
+        "Téléphone Magasin": "03.91.92.16.38",
+        "Prénom NOM DM": "Frédéric ROGER",
+        "Email Directeur": "frederic_roger@carrefour.com",
+        "Prenom Nom DTI/DTF": "Delphine LAMOUR",
+        "Conseiller de Franchise / DR": "Non",
+        "Prénom NOM partenaire (si différent du Directeur)": "N/C",
+        "Email Partenaire (si différent du Directeur)": "N/C",
+        COF: "Lyace Bensalem",
+        "Entrepôt Epicerie": "239 (Vendin 2)",
+        "Entrepôt Frais": "699 (Lens)",
+        "Entrepôt Brasserie": "435 (Vendin 1)",
+        "Entrepôt Alcool": "542 (Epaux C FS)",
+        "Entrepôt Non Al": "676 (Artenay)",
+        "Entrepôt Surgelés": "586 (Montsoult)",
+        "Entrepôt C. (Parf/Pdts ethniques)": "542 (Epaux C FS)",
+        "Nom Entrepôt Textile": "293 (Le Coudray)",
+        "Entrepôt F&L": "N/C",
+        "Entrepôt Marée": "N/C",
+        "Entrepôt Boucherie": "N/C",
+        "Heures télécollecte Ent. Epicerie": "4H30",
+        "Heures télécollecte Ent. Frais": "4H30",
+        "Heures télécollecte Ent. Brasserie": "4H30",
+        "Heures télécollecte Ent. Alcool": "4H30",
+        "Heures télécollecte Ent. Non Al": "9h45",
+        "Heures télécollecte Ent. Surgelés": "4H30",
+        "Heures télécollecte Ent. C (Parf/Pdts ethniques)": "4H30",
+        "Heures télécollecte Ent. F&L": "N/C",
+        "Heures télécollecte Ent. Marée": "N/C",
+        "Heures télécollecte Ent. Boucherie": "N/C",
+        "Service clients central (FR_Appro)": "01.64.85.33.90",
+        "Service clients MJB": "05.57.62.43.50",
+        "Service clients magasins région": "03.91.83.82.74",
+        "Service clients Non alimentaire": "02.38.15.42.08",
+        "Numéro Téléphone Entrepôt AB": "03.21.77.49.99",
+        "Numéro Téléphone Entrepôt Frais": "03.21.77.49.99",
+        "Numéro Téléphone Entrepôt Brasserie": "03.21.77.49.99",
+        "Numéro Téléphone Entrepôt Alcool": "03.21.77.49.99",
+        "Numéro Téléphone Entrepôt Non Alimentaire": "03.21.77.49.99",
+        "Numéro Téléphone Entrepôt Surgelés": "03.21.77.49.99",
+        "Numéro Téléphone Entrepôt C": "03.21.77.49.99",
+        "Numéro Téléphone Entrepôt Textile": "01.69.90.69.57",
+        "Mail Responsable de Pôle Ambiance Marché": "julien_pinel@carrefour.com\nwilliam_seux@carrefour.com",
+        "Mail Manager Poissonnerie": "William_seux@carrefour.com",
+        "Mail Manager F&L": "William_seux@carrefour.com",
+        "Mail Manager Boucherie": "Julien_pinel@carrefour.com",
+        "Mail Manager PLS": "stephane_courtin@carrefour.com",
+        "Mail Responsable de Pôles OP's": "sabine_messmer@carrefour.com",
+        "Mail Manager Liquide": "sabine_messmer@carrefour.com",
+        "Mail Manager Droguerie": "sabine_messmer@carrefour.com",
+        "Mail Manager Parfumerie": "sabine_messmer@carrefour.com",
+        "Mail Manager Epicerie": "sabine_messmer@carrefour.com",
+        "Mail Manager Parapharmacie": "N/C",
+        "Mail Manager Performance Financière": "cindy_moulin@carrefour.com"
+      },
+      {
+        Format: "SUP",
+        Int_Fran: "INTEGRES",
+        regionMkt: "DR MATCH",
+        Label_Magasin: "ACHENHEIM",
+        EAN_Mag: "3021291009517",
+        Code_Thales: "FRP1F3",
+        Prolog: "31035"
+      },
+      {
+        Format: "HYP",
+        Int_Fran: "FRANCHISES",
+        regionMkt: "DTF SUD EST",
+        Label_Magasin: "AJACCIO",
+        EAN_Mag: "3020476121400",
+        Code_Thales: "HF7224",
+        Prolog: "23701",
+        "Téléphone Magasin": "04.95.20.11.00",
+        "Prénom NOM DM": "Jean-Luc MOREAU",
+        "Email Directeur": "jl_moreau@franchise.carrefour.com",
+        "Entrepôt Epicerie": "202 (Les Arcs)",
+        "Heures télécollecte Ent. Epicerie": "04:30"
+      },
+      {
+        Format: "SUP",
+        Int_Fran: "FRANCHISES",
+        regionMkt: "ATLANTIQUE",
+        Label_Magasin: "AIRE S/L'ADOUR",
+        EAN_Mag: "3021080441100",
+        Code_Thales: "SP4102",
+        Prolog: "25685",
+        "Téléphone Magasin": "05.58.71.60.00",
+        "Entrepôt Frais": "191 (Cestas Frais)"
+      }
+    ];
+
+    const STORAGE_KEY = "recherche_info_magasin_source_v1";
+
+    const state = {
+      stores: [],
+      selectedStore: null,
+      formatFilter: "ALL",
+      sourceLabel: "Données exemple (SOURCE)",
+      hideNC: false,
+      activeSuggestionIndex: -1,
+      currentSuggestions: []
+    };
+
+    /**
+     * Normalise toute valeur vide, nulle ou "nan" vers "N/C".
+     */
+    function toNC(val) {
+      if (val === null || val === undefined) return "N/C";
+      const str = String(val).trim();
+      if (!str || str.toLowerCase() === "nan" || str.toLowerCase() === "null") {
+        return "N/C";
+      }
+      return str;
+    }
+
+    /**
+     * Normalise un enregistrement brut selon SOURCE_COLUMNS.
+     */
+    function normalizeRecord(raw) {
+      const clean = {};
+      for (const col of SOURCE_COLUMNS) {
+        clean[col] = toNC(raw[col]);
+      }
+      return clean;
+    }
+
+    /**
+     * Normalise une chaîne pour la recherche (sans accents, minuscules, ponctuation/prépositions assouplies).
+     */
+    function normalizeSearchText(str) {
+      return String(str || "")
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/\bs\s*\/\s*([a-z]+)/g, " sur $1 ")
+        .replace(/\bst\b/g, "saint")
+        .replace(/[^a-z0-9]+/g, " ")
+        .trim();
+    }
+
+    /**
+     * Normalise un code numérique (ex. Prolog / EAN / ID) en ignorant les zéros en tête si applicable.
+     */
+    function normalizeCode(str) {
+      const cleaned = normalizeSearchText(str).replace(/\s+/g, "");
+      if (!cleaned) return "";
+      const strippedLeadingZeros = cleaned.replace(/^0+/, "");
+      return strippedLeadingZeros || "0";
+    }
+
+    /**
+     * Affiche un message discret en bas à droite sans utiliser alert().
+     */
+    let toastTimer = null;
+    function showToast(msg) {
+      const banner = document.getElementById("toastBanner");
+      const textEl = document.getElementById("toastMessage");
+      if (!banner || !textEl) return;
+      textEl.textContent = msg;
+      banner.classList.remove("hidden");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        banner.classList.add("hidden");
+      }, 2800);
+    }
+
+    /**
+     * Copie du texte dans le presse-papiers avec fallback compatible iframe.
+     */
+    function copyToClipboard(text, label = "Valeur") {
+      const value = String(text || "").trim();
+      if (!value || value === "N/C") {
+        showToast("Rien à copier (N/C)");
+        return;
+      }
+      const textarea = document.createElement("textarea");
+      textarea.value = value;
+      textarea.setAttribute("readonly", "");
+      textarea.style.position = "fixed";
+      textarea.style.left = "-9999px";
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand("copy");
+        showToast(`${label} copié`);
+      } catch (err) {
+        showToast("Copie impossible sur ce navigateur");
+      } finally {
+        document.body.removeChild(textarea);
+      }
+    }
+
+    /**
+     * Parse un CSV simple ou multi-lignes en tenant compte des guillemets.
+     */
+    function parseCSV(csvText) {
+      const rows = [];
+      let currentRow = [];
+      let currentVal = "";
+      let inQuotes = false;
+
+      const text = String(csvText || "").replace(/\r\n/g, "\n").replace(/\r/g, "\n");
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i];
+        const next = text[i + 1];
+
+        if (ch === '"') {
+          if (inQuotes && next === '"') {
+            currentVal += '"';
+            i++;
+          } else {
+            inQuotes = !inQuotes;
+          }
+        } else if (ch === "," && !inQuotes) {
+          currentRow.push(currentVal);
+          currentVal = "";
+        } else if (ch === "\n" && !inQuotes) {
+          currentRow.push(currentVal);
+          if (currentRow.some((cell) => cell.trim() !== "")) {
+            rows.push(currentRow);
+          }
+          currentRow = [];
+          currentVal = "";
+        } else {
+          currentVal += ch;
+        }
+      }
+      if (currentVal.length > 0 || currentRow.length > 0) {
+        currentRow.push(currentVal);
+        if (currentRow.some((cell) => cell.trim() !== "")) {
+          rows.push(currentRow);
+        }
+      }
+
+      if (rows.length < 2) return [];
+      const headers = rows[0].map((h) => String(h || "").trim());
+      return rows.slice(1).map((r) => {
+        const obj = {};
+        headers.forEach((h, idx) => {
+          obj[h] = r[idx] !== undefined ? r[idx] : "N/C";
+        });
+        return obj;
+      });
+    }
+
+    /**
+     * Filtre les magasins selon la requête et le filtre Format.
+     * Priorise les correspondances sur tous les mots, et propose aussi les correspondances partielles utiles.
+     */
+    function getMatchingStores(query) {
+      const qRaw = String(query || "").trim();
+      const qNorm = normalizeSearchText(qRaw);
+      const qCode = normalizeCode(qRaw);
+
+      const filteredByFormat = state.stores.filter((store) => {
+        if (state.formatFilter !== "ALL" && store.Format !== state.formatFilter) {
+          return false;
+        }
+        return true;
+      });
+
+      if (!qNorm) return filteredByFormat;
+
+      const tokens = qNorm.split(/\s+/).filter(Boolean);
+      const stopWords = new Set(["en", "de", "du", "des", "la", "le", "les", "sur", "sous", "au", "aux", "l", "d"]);
+      const meaningfulTokens = tokens.filter((t) => !stopWords.has(t));
+      const activeTokens = meaningfulTokens.length > 0 ? meaningfulTokens : tokens;
+
+      function storeMatchesToken(store, tok) {
+        const tokCode = normalizeCode(tok);
+        const prologNorm = normalizeSearchText(store.Prolog);
+        const prologCode = normalizeCode(store.Prolog);
+        const nameNorm = normalizeSearchText(store.Label_Magasin);
+        const thalesNorm = normalizeSearchText(store.Code_Thales);
+        const eanNorm = normalizeSearchText(store.EAN_Mag);
+        const eanCode = normalizeCode(store.EAN_Mag);
+        const idNorm = normalizeSearchText(store["Id magasin"]);
+        const idCode = normalizeCode(store["Id magasin"]);
+        const regionNorm = normalizeSearchText(store.regionMkt);
+
+        return (
+          prologNorm.includes(tok) ||
+          (tokCode && prologCode.includes(tokCode)) ||
+          nameNorm.includes(tok) ||
+          regionNorm.includes(tok) ||
+          thalesNorm.includes(tok) ||
+          eanNorm.includes(tok) ||
+          (tokCode && eanCode.includes(tokCode)) ||
+          idNorm.includes(tok) ||
+          (tokCode && idCode.includes(tokCode))
+        );
+      }
+
+      const strictMatches = filteredByFormat.filter((store) => {
+        const allOk = activeTokens.every((tok) => storeMatchesToken(store, tok));
+        if (allOk) return true;
+        if (qCode && qCode.length >= 2) {
+          return (
+            normalizeCode(store.Prolog).includes(qCode) ||
+            normalizeCode(store.EAN_Mag).includes(qCode) ||
+            normalizeCode(store["Id magasin"]).includes(qCode)
+          );
+        }
+        return false;
+      });
+
+      if (strictMatches.length > 0) {
+        return strictMatches;
+      }
+
+      // Secours si l'utilisateur a ajouté un complément (ex. "aubigny en artois" alors que le libellé est "AUBIGNY")
+      return filteredByFormat.filter((store) => activeTokens.some((tok) => storeMatchesToken(store, tok)));
+    }
+
+    /**
+     * Met à jour le surlignage visuel de la suggestion sélectionnée au clavier.
+     */
+    function highlightSuggestionItem() {
+      const box = document.getElementById("suggestionsBox");
+      if (!box) return;
+      const items = box.querySelectorAll(".suggestion-item");
+      items.forEach((el, idx) => {
+        const isActive = idx === state.activeSuggestionIndex;
+        el.classList.toggle("bg-blue-50", isActive);
+        el.classList.toggle("ring-1", isActive);
+        el.classList.toggle("ring-blue-300", isActive);
+        if (isActive) {
+          el.scrollIntoView({ block: "nearest" });
+        }
+      });
+    }
+
+    /**
+     * Met à jour l'affichage des suggestions sous le champ de recherche.
+     */
+    function renderSuggestions() {
+      const input = document.getElementById("searchInput");
+      const box = document.getElementById("suggestionsBox");
+      const clearBtn = document.getElementById("clearSearchBtn");
+      const countEl = document.getElementById("matchCountText");
+
+      if (!input || !box) return;
+      const query = input.value;
+      if (clearBtn) {
+        clearBtn.classList.toggle("hidden", !query.trim());
+      }
+
+      const matches = getMatchingStores(query);
+      if (countEl) {
+        countEl.textContent = `${matches.length} magasin${matches.length > 1 ? "s" : ""} trouvé${matches.length > 1 ? "s" : ""} (${state.stores.length} chargés)`;
+      }
+
+      if (document.activeElement !== input && !query.trim()) {
+        state.currentSuggestions = [];
+        state.activeSuggestionIndex = -1;
+        box.classList.add("hidden");
+        return;
+      }
+
+      if (matches.length === 0) {
+        state.currentSuggestions = [];
+        state.activeSuggestionIndex = -1;
+        box.innerHTML = `<div class="px-4 py-3.5 text-sm text-slate-500">Aucun magasin trouvé pour « ${escapeHtml(query)} ».</div>`;
+        box.classList.remove("hidden");
+        return;
+      }
+
+      const limited = matches.slice(0, 12);
+      state.currentSuggestions = limited;
+      state.activeSuggestionIndex = 0;
+
+      box.innerHTML = limited
+        .map(
+          (store, idx) => `
+          <button
+            type="button"
+            data-store-index="${idx}"
+            class="suggestion-item w-full text-left px-4 py-3 hover:bg-blue-50/70 focus:bg-blue-50 outline-none flex items-center justify-between gap-3 transition"
+          >
+            <div class="min-w-0">
+              <div class="font-semibold text-sm text-slate-900 truncate">${escapeHtml(store.Label_Magasin)}</div>
+              <div class="text-xs text-slate-500 truncate">${escapeHtml(store.regionMkt)} • ${escapeHtml(store.Int_Fran)}</div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <span class="px-2 py-0.5 rounded-md text-xs font-semibold bg-slate-100 text-slate-700">${escapeHtml(store.Format)}</span>
+              <span class="px-2 py-0.5 rounded-md text-xs font-bold bg-blue-100 text-blue-800">${escapeHtml(store.Prolog)}</span>
+            </div>
+          </button>
+        `
+        )
+        .join("");
+
+      box.querySelectorAll(".suggestion-item").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const idx = Number(btn.getAttribute("data-store-index"));
+          const chosen = state.currentSuggestions[idx];
+          if (chosen) {
+            selectStore(chosen);
+          }
+        });
+      });
+
+      highlightSuggestionItem();
+      box.classList.remove("hidden");
+    }
+
+    /**
+     * Échappe les caractères spéciaux HTML.
+     */
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    /**
+     * Formate une valeur de champ (avec gestion N/C et garde-fou email vs téléphone).
+     */
+    function formatFieldHtml(field, rawValue) {
+      const val = toNC(rawValue);
+      if (val === "N/C") {
+        return `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-semibold bg-slate-100 text-slate-500">N/C</span>`;
+      }
+
+      const looksLikeEmail = /@/.test(val);
+      const kind = field.kind === "phone" && looksLikeEmail ? "email" : field.kind;
+      const lines = val
+        .split(/\r?\n|;/)
+        .map((s) => s.trim())
+        .filter(Boolean);
+
+      if (kind === "email" || kind === "phone") {
+        return `
+          <div class="flex items-start justify-between gap-2">
+            <div class="space-y-1 text-sm font-medium text-slate-900 break-all">
+              ${lines.map((line) => `<div>${escapeHtml(line)}</div>`).join("")}
+            </div>
+            <button
+              type="button"
+              data-copy-value="${escapeHtml(lines.join("\n"))}"
+              data-copy-label="${escapeHtml(field.label)}"
+              class="copy-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 shrink-0 transition"
+            >
+              Copier
+            </button>
+          </div>
+        `;
+      }
+
+      if (kind === "code") {
+        return `<span class="font-mono text-sm font-semibold text-slate-900">${escapeHtml(val)}</span>`;
+      }
+
+      return `<div class="text-sm font-medium text-slate-900 break-words">${escapeHtml(val)}</div>`;
+    }
+
+    /**
+     * Affiche la fiche détaillée du magasin sélectionné.
+     */
+    function selectStore(store) {
+      state.selectedStore = store;
+      const input = document.getElementById("searchInput");
+      const box = document.getElementById("suggestionsBox");
+      const emptySection = document.getElementById("emptyStateSection");
+      const detailSection = document.getElementById("storeDetailSection");
+
+      if (input) {
+        input.value = `${store.Label_Magasin} (${store.Prolog})`;
+      }
+      if (box) {
+        box.classList.add("hidden");
+      }
+      if (emptySection) {
+        emptySection.classList.add("hidden");
+      }
+      if (!detailSection) return;
+
+      document.getElementById("detailPrologBadge").textContent = `Prolog : ${toNC(store.Prolog)}`;
+      document.getElementById("detailFormatBadge").textContent = `Format : ${toNC(store.Format)}`;
+      document.getElementById("detailIntFranBadge").textContent = toNC(store.Int_Fran);
+      document.getElementById("detailStoreName").textContent = toNC(store.Label_Magasin);
+      document.getElementById("detailRegionLine").textContent = `Région : ${toNC(store.regionMkt)} • Groupe : ${toNC(store["Groupe Régions"])}`;
+
+      const toggleNcBtn = document.getElementById("toggleNcBtn");
+      if (toggleNcBtn) {
+        toggleNcBtn.textContent = state.hideNC ? "Afficher les N/C" : "Masquer les N/C";
+      }
+
+      const sectionsContainer = document.getElementById("sectionsContainer");
+      sectionsContainer.innerHTML = SECTIONS_CONFIG.map(
+        (sec, secIdx) => {
+          const visibleFields = sec.fields.filter((f) => {
+            if (!state.hideNC) return true;
+            return toNC(store[f.col]) !== "N/C";
+          });
+
+          return `
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
+              <div class="mb-4 pb-3 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                <div>
+                  <h4 class="text-base font-bold text-slate-900">${escapeHtml(sec.title)}</h4>
+                  <p class="text-xs text-slate-500 mt-0.5">${escapeHtml(sec.subtitle)}</p>
+                </div>
+                <button
+                  type="button"
+                  data-sec-index="${secIdx}"
+                  class="copy-section-btn self-start sm:self-auto px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 transition"
+                >
+                  Copier le bloc
+                </button>
+              </div>
+              ${
+                visibleFields.length === 0
+                  ? `<div class="text-xs text-slate-500 py-2">Toutes les informations de cette section sont en <span class="font-semibold">N/C</span>.</div>`
+                  : `<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+                      ${visibleFields
+                        .map(
+                          (f) => `
+                          <div class="p-3.5 rounded-xl bg-slate-50/80 border border-slate-200/70">
+                            <div class="text-xs font-medium text-slate-500 mb-1.5">${escapeHtml(f.label)}</div>
+                            ${formatFieldHtml(f, store[f.col])}
+                          </div>
+                        `
+                        )
+                        .join("")}
+                    </div>`
+              }
+            </div>
+          `;
+        }
+      ).join("");
+
+      sectionsContainer.querySelectorAll(".copy-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          copyToClipboard(btn.getAttribute("data-copy-value"), btn.getAttribute("data-copy-label"));
+        });
+      });
+
+      sectionsContainer.querySelectorAll(".copy-section-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const secIdx = Number(btn.getAttribute("data-sec-index"));
+          const sec = SECTIONS_CONFIG[secIdx];
+          if (!sec) return;
+          const lines = sec.fields.map((f) => `${f.label} : ${toNC(store[f.col])}`);
+          copyToClipboard(
+            `${toNC(store.Label_Magasin)} (${toNC(store.Prolog)}) — ${sec.title}\n${lines.join("\n")}`,
+            `Bloc ${sec.title}`
+          );
+        });
+      });
+
+      detailSection.classList.remove("hidden");
+    }
+
+    /**
+     * Copie un résumé complet du magasin sélectionné dans le presse-papiers.
+     */
+    function copyStoreSummary() {
+      const store = state.selectedStore;
+      if (!store) {
+        showToast("Aucun magasin sélectionné");
+        return;
+      }
+      const lines = [
+        `${toNC(store.Label_Magasin)} | Prolog : ${toNC(store.Prolog)} | Format : ${toNC(store.Format)} | ${toNC(store.Int_Fran)}`,
+        `Région : ${toNC(store.regionMkt)} | Groupe : ${toNC(store["Groupe Régions"])} | Tél : ${toNC(store["Téléphone Magasin"])}`,
+        `Directeur (DM) : ${toNC(store["Prénom NOM DM"])} (${toNC(store["Email Directeur"])})`
+      ];
+      SECTIONS_CONFIG.forEach((sec) => {
+        lines.push(`\n--- ${sec.title} ---`);
+        sec.fields.forEach((f) => {
+          lines.push(`${f.label} : ${toNC(store[f.col])}`);
+        });
+      });
+      copyToClipboard(lines.join("\n"), "Résumé magasin");
+    }
+
+    /**
+     * Charge ou met à jour la liste des magasins dans l'application.
+     */
+    function loadStoresData(rawItems, sourceName, persistToStorage = false) {
+      const normalized = (Array.isArray(rawItems) ? rawItems : []).map(normalizeRecord);
+      state.stores = normalized;
+      state.sourceLabel = sourceName || "SOURCE";
+      document.getElementById("sourceStatusText").textContent = `${state.sourceLabel} • ${state.stores.length} magasins`;
+
+      const resetBtn = document.getElementById("resetSourceBtn");
+      if (resetBtn) {
+        try {
+          const hasSaved = Boolean(window.localStorage && window.localStorage.getItem(STORAGE_KEY));
+          resetBtn.classList.toggle("hidden", !hasSaved);
+          resetBtn.classList.toggle("sm:inline-flex", hasSaved);
+        } catch (err) {
+          resetBtn.classList.add("hidden");
+        }
+      }
+
+      if (persistToStorage) {
+        try {
+          if (window.localStorage) {
+            window.localStorage.setItem(
+              STORAGE_KEY,
+              JSON.stringify({
+                sourceLabel: state.sourceLabel,
+                updatedAt: new Date().toLocaleDateString("fr-FR"),
+                stores: normalized
+              })
+            );
+          }
+        } catch (err) {
+          showToast("Données chargées en mémoire (stockage local saturé)");
+        }
+      }
+
+      if (state.selectedStore) {
+        const refreshed = normalized.find(
+          (m) => m.Prolog === state.selectedStore.Prolog && m.Label_Magasin === state.selectedStore.Label_Magasin
+        ) || normalized.find((m) => m.Prolog === state.selectedStore.Prolog);
+        if (refreshed) {
+          selectStore(refreshed);
+        }
+      }
+
+      renderSuggestions();
+    }
+
+    /**
+     * Initialisation des événements et chargement initial.
+     */
+    function initApp() {
+      try {
+        let loadedFromStorage = false;
+        try {
+          if (window.localStorage) {
+            const rawSaved = window.localStorage.getItem(STORAGE_KEY);
+            if (rawSaved) {
+              const parsedSaved = JSON.parse(rawSaved);
+              if (parsedSaved && Array.isArray(parsedSaved.stores) && parsedSaved.stores.length > 0) {
+                const dateSuffix = parsedSaved.updatedAt ? ` (${parsedSaved.updatedAt})` : "";
+                loadStoresData(parsedSaved.stores, `${parsedSaved.sourceLabel || "SOURCE"}${dateSuffix}`, false);
+                loadedFromStorage = true;
+              }
+            }
+          }
+        } catch (err) {
+          loadedFromStorage = false;
+        }
+
+        if (!loadedFromStorage) {
+          loadStoresData(INITIAL_SAMPLE_STORES, "Données exemple SOURCE", false);
+        }
+
+        const form = document.getElementById("searchForm");
+        const input = document.getElementById("searchInput");
+        const clearBtn = document.getElementById("clearSearchBtn");
+        const fileInput = document.getElementById("sourceFileInput");
+        const copySummaryBtn = document.getElementById("copySummaryBtn");
+        const toggleNcBtn = document.getElementById("toggleNcBtn");
+        const resetSourceBtn = document.getElementById("resetSourceBtn");
+
+        if (input) {
+          input.addEventListener("input", renderSuggestions);
+          input.addEventListener("focus", renderSuggestions);
+          input.addEventListener("keydown", (e) => {
+            const box = document.getElementById("suggestionsBox");
+            const isOpen = box && !box.classList.contains("hidden") && state.currentSuggestions.length > 0;
+
+            if (e.key === "ArrowDown") {
+              e.preventDefault();
+              if (!isOpen) {
+                renderSuggestions();
+                return;
+              }
+              state.activeSuggestionIndex = (state.activeSuggestionIndex + 1) % state.currentSuggestions.length;
+              highlightSuggestionItem();
+            } else if (e.key === "ArrowUp") {
+              e.preventDefault();
+              if (!isOpen) return;
+              state.activeSuggestionIndex =
+                (state.activeSuggestionIndex - 1 + state.currentSuggestions.length) % state.currentSuggestions.length;
+              highlightSuggestionItem();
+            } else if (e.key === "Escape") {
+              if (box) box.classList.add("hidden");
+            } else if (e.key === "Enter" && isOpen && state.activeSuggestionIndex >= 0) {
+              const chosen = state.currentSuggestions[state.activeSuggestionIndex];
+              if (chosen) {
+                e.preventDefault();
+                selectStore(chosen);
+              }
+            }
+          });
+        }
+
+        if (clearBtn) {
+          clearBtn.addEventListener("click", () => {
+            if (input) {
+              input.value = "";
+              input.focus();
+            }
+            renderSuggestions();
+          });
+        }
+
+        if (toggleNcBtn) {
+          toggleNcBtn.addEventListener("click", () => {
+            state.hideNC = !state.hideNC;
+            toggleNcBtn.textContent = state.hideNC ? "Afficher les N/C" : "Masquer les N/C";
+            if (state.selectedStore) {
+              selectStore(state.selectedStore);
+            }
+          });
+        }
+
+        if (resetSourceBtn) {
+          resetSourceBtn.addEventListener("click", () => {
+            try {
+              if (window.localStorage) {
+                window.localStorage.removeItem(STORAGE_KEY);
+              }
+            } catch (err) {
+              // ignore storage errors
+            }
+            state.selectedStore = null;
+            document.getElementById("storeDetailSection")?.classList.add("hidden");
+            document.getElementById("emptyStateSection")?.classList.remove("hidden");
+            if (input) input.value = "";
+            loadStoresData(INITIAL_SAMPLE_STORES, "Données exemple SOURCE", false);
+            showToast("Base réinitialisée aux données exemple");
+          });
+        }
+
+        if (form) {
+          form.addEventListener("submit", (e) => {
+            e.preventDefault();
+            if (state.currentSuggestions.length > 0 && state.activeSuggestionIndex >= 0) {
+              selectStore(state.currentSuggestions[state.activeSuggestionIndex]);
+              return;
+            }
+            const matches = getMatchingStores(input ? input.value : "");
+            if (matches.length > 0) {
+              selectStore(matches[0]);
+            } else {
+              document.getElementById("storeDetailSection")?.classList.add("hidden");
+              const emptySection = document.getElementById("emptyStateSection");
+              const emptyCard = document.getElementById("emptyStateCard");
+              if (emptySection && emptyCard) {
+                emptySection.classList.remove("hidden");
+                emptyCard.textContent = `Aucun magasin trouvé pour « ${input ? input.value : ""} ».`;
+              }
+            }
+          });
+        }
+
+        document.querySelectorAll(".format-pill").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            state.formatFilter = btn.getAttribute("data-filter-format") || "ALL";
+            document.querySelectorAll(".format-pill").forEach((b) => {
+              const active = b === btn;
+              b.className = active
+                ? "format-pill px-2.5 py-1 rounded-lg font-medium bg-blue-600 text-white transition"
+                : "format-pill px-2.5 py-1 rounded-lg font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 transition";
+            });
+            renderSuggestions();
+          });
+        });
+
+        document.addEventListener("click", (e) => {
+          const box = document.getElementById("suggestionsBox");
+          const inp = document.getElementById("searchInput");
+          if (box && inp && !box.contains(e.target) && e.target !== inp) {
+            box.classList.add("hidden");
+          }
+        });
+
+        if (copySummaryBtn) {
+          copySummaryBtn.addEventListener("click", copyStoreSummary);
+        }
+
+        if (fileInput) {
+          fileInput.addEventListener("change", (e) => {
+            const file = e.target.files && e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+              try {
+                const content = String(ev.target.result || "");
+                const trimmed = content.trim();
+                let parsed = [];
+                if (trimmed.startsWith("[")) {
+                  parsed = JSON.parse(trimmed);
+                } else {
+                  parsed = parseCSV(trimmed);
+                }
+                if (!parsed.length) {
+                  showToast("Fichier vide ou non reconnu");
+                  return;
+                }
+                loadStoresData(parsed, file.name, true);
+                showToast(`${parsed.length} magasins actualisés depuis ${file.name}`);
+              } catch (err) {
+                showToast("Erreur de lecture du fichier");
+              }
+            };
+            reader.readAsText(file, "utf-8");
+            fileInput.value = "";
+          });
+        }
+      } catch (err) {
+        console.error("Erreur initialisation:", err);
+      }
+    }
+
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", initApp);
+    } else {
+      initApp();
+    }
+  </script>
+</body>
+</html>
