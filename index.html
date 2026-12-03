@@ -4,170 +4,696 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Recherche Info Magasin — SOURCE</title>
-  <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
-    body {
+    /* Reset & design tokens autonomes (aucune dépendance externe bloquante) */
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    :root {
+      --bg-page: #f8fafc;
+      --bg-card: #ffffff;
+      --bg-subtle: #f1f5f9;
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --border-light: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --primary-soft: #eff6ff;
+      --emerald-bg: #ecfdf5;
+      --emerald-border: #a7f3d0;
+      --emerald-text: #065f46;
+      --radius-xl: 18px;
+      --radius-lg: 14px;
+      --radius-md: 10px;
+      --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 10px 25px rgba(15, 23, 42, 0.08);
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      -webkit-font-smoothing: antialiased;
     }
-    .custom-scrollbar::-webkit-scrollbar {
-      width: 6px;
-      height: 6px;
+
+    .hidden {
+      display: none !important;
     }
-    .custom-scrollbar::-webkit-scrollbar-track {
-      background: #f1f5f9;
+
+    /* En-tête supérieur */
+    .app-header {
+      background: var(--bg-card);
+      border-bottom: 1px solid var(--border-light);
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0 20px;
+    }
+
+    .header-inner {
+      min-height: 68px;
+      padding: 10px 0;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .brand-badge {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      background: var(--primary);
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .brand-status {
+      margin: 2px 0 0;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Boutons */
+    .btn {
+      border-radius: var(--radius-md);
+      padding: 9px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      line-height: 1.2;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+      border: 1px solid transparent;
+      font-family: inherit;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+
+    .btn-secondary {
+      background: var(--bg-card);
+      color: #334155;
+      border-color: var(--border-strong);
+    }
+
+    .btn-secondary:hover {
+      background: var(--bg-subtle);
+    }
+
+    .btn-sync {
+      background: var(--emerald-bg);
+      color: var(--emerald-text);
+      border-color: var(--emerald-border);
+    }
+
+    .btn-sync:hover {
+      background: #d1fae5;
+    }
+
+    /* Panneau de configuration Google Sheet / Drive */
+    .sheet-panel {
+      border-top: 1px solid var(--border-light);
+      background: #f8fafc;
+      padding: 16px 0;
+    }
+
+    .sheet-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-lg);
+      padding: 16px 18px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .sheet-card-title {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .sheet-card-help {
+      margin: 4px 0 12px;
+      font-size: 12px;
+      color: var(--text-muted);
+      line-height: 1.45;
+    }
+
+    .sheet-form-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .input-url {
+      flex: 1 1 320px;
+      padding: 10px 14px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-strong);
+      background: #f8fafc;
+      color: var(--text-main);
+      font-size: 13px;
+      font-family: inherit;
+      outline: none;
+    }
+
+    .input-url:focus {
+      background: var(--bg-card);
+      border-color: var(--primary);
+    }
+
+    /* Zone principale */
+    .main-content {
+      padding: 32px 0 56px;
+    }
+
+    .search-card {
+      max-width: 860px;
+      margin: 0 auto;
+      background: var(--bg-card);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-xl);
+      padding: 28px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .pill-badge {
+      display: inline-block;
+      padding: 4px 12px;
       border-radius: 9999px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-size: 12px;
+      font-weight: 600;
+      margin-bottom: 10px;
     }
-    .custom-scrollbar::-webkit-scrollbar-thumb {
-      background: #cbd5e1;
+
+    .search-header {
+      text-align: center;
+      margin-bottom: 22px;
+    }
+
+    .search-title {
+      margin: 0;
+      font-size: 24px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .search-subtitle {
+      margin: 6px 0 0;
+      font-size: 14px;
+      color: var(--text-muted);
+    }
+
+    .search-row {
+      display: flex;
+      gap: 10px;
+      align-items: stretch;
+    }
+
+    .search-input-wrap {
+      position: relative;
+      flex: 1;
+    }
+
+    .search-input {
+      width: 100%;
+      padding: 13px 40px 13px 16px;
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--border-strong);
+      background: #f8fafc;
+      font-size: 15px;
+      font-family: inherit;
+      color: var(--text-main);
+      outline: none;
+    }
+
+    .search-input:focus {
+      background: var(--bg-card);
+      border-color: var(--primary);
+    }
+
+    .clear-btn {
+      position: absolute;
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 26px;
+      height: 26px;
       border-radius: 9999px;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 16px;
+      cursor: pointer;
     }
-    .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-      background: #94a3b8;
+
+    .clear-btn:hover {
+      background: var(--bg-subtle);
+      color: var(--text-main);
+    }
+
+    .suggestions-box {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: calc(100% + 6px);
+      background: var(--bg-card);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-md);
+      max-height: 320px;
+      overflow-y: auto;
+      z-index: 35;
+    }
+
+    .suggestion-item {
+      width: 100%;
+      border: none;
+      border-bottom: 1px solid #f1f5f9;
+      background: transparent;
+      padding: 12px 16px;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-family: inherit;
+    }
+
+    .suggestion-item:last-child {
+      border-bottom: none;
+    }
+
+    .suggestion-item:hover,
+    .suggestion-item.is-active {
+      background: var(--primary-soft);
+    }
+
+    .filters-bar {
+      margin-top: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .format-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .format-pill {
+      border: none;
+      border-radius: 8px;
+      padding: 5px 11px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      background: var(--bg-subtle);
+      color: #334155;
+      font-family: inherit;
+    }
+
+    .format-pill.is-selected {
+      background: var(--primary);
+      color: #ffffff;
+    }
+
+    /* État vide */
+    .empty-card {
+      max-width: 860px;
+      margin: 24px auto 0;
+      background: var(--bg-card);
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--radius-xl);
+      padding: 36px 24px;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    /* Fiche détaillée magasin */
+    .detail-wrapper {
+      max-width: 1120px;
+      margin: 28px auto 0;
+    }
+
+    .store-hero {
+      background: var(--bg-card);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-xl);
+      padding: 24px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+
+    .hero-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .badge {
+      padding: 4px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      background: var(--bg-subtle);
+      color: #334155;
+    }
+
+    .badge-prolog {
+      background: #dbeafe;
+      color: #1e40af;
+    }
+
+    .store-hero-title {
+      margin: 0;
+      font-size: 24px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .store-hero-sub {
+      margin: 4px 0 0;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .sections-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .section-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-xl);
+      padding: 22px 24px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 12px;
+      margin-bottom: 16px;
+      border-bottom: 1px solid #f1f5f9;
+    }
+
+    .section-title {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .section-sub {
+      margin: 2px 0 0;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .fields-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 12px;
+    }
+
+    .field-box {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: var(--radius-lg);
+      padding: 12px 14px;
+    }
+
+    .field-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .field-value {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-main);
+      word-break: break-word;
+    }
+
+    .nc-chip {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      background: #e2e8f0;
+      color: #475569;
+    }
+
+    .copy-mini-btn {
+      border: 1px solid var(--border-strong);
+      background: var(--bg-card);
+      color: #334155;
+      border-radius: 8px;
+      padding: 4px 9px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      flex-shrink: 0;
+      font-family: inherit;
+    }
+
+    .copy-mini-btn:hover {
+      background: var(--bg-subtle);
+    }
+
+    /* Toast discret */
+    .toast-banner {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      z-index: 60;
+      background: #0f172a;
+      color: #ffffff;
+      border: 1px solid #334155;
+      border-radius: var(--radius-lg);
+      padding: 12px 16px;
+      font-size: 13px;
+      font-weight: 500;
+      box-shadow: var(--shadow-md);
+      max-width: 360px;
     }
   </style>
 </head>
-<body class="bg-slate-50 text-slate-900 min-h-screen antialiased">
-  <!-- Barre supérieure légère -->
-  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
-      <div class="flex items-center gap-3 min-w-0">
-        <div class="w-9 h-9 rounded-xl bg-blue-600 text-white font-bold flex items-center justify-center shrink-0 shadow-sm">
-          M
+<body>
+  <!-- Barre supérieure -->
+  <header class="app-header">
+    <div class="container">
+      <div class="header-inner">
+        <div class="brand-group">
+          <div class="brand-badge">M</div>
+          <div>
+            <h1 class="brand-title">Recherche Info Magasin</h1>
+            <p id="sourceStatusText" class="brand-status">Chargement de la base SOURCE...</p>
+          </div>
         </div>
-        <div class="min-w-0">
-          <h1 class="text-sm sm:text-base font-bold text-slate-900 truncate">Recherche Info Magasin</h1>
-          <p id="sourceStatusText" class="text-xs text-slate-500 truncate">Chargement de la base SOURCE...</p>
+
+        <div class="header-actions">
+          <button type="button" id="syncSheetBtn" class="btn btn-sync">
+            Sync Google Sheet
+          </button>
+          <button type="button" id="toggleSheetConfigBtn" class="btn btn-secondary">
+            Lien Drive
+          </button>
+          <button type="button" id="resetSourceBtn" class="btn btn-secondary">
+            Réinitialiser
+          </button>
+          <label for="sourceFileInput" class="btn btn-primary">
+            Importer CSV / JSON
+          </label>
+          <input id="sourceFileInput" type="file" accept=".csv,.json,.txt" class="hidden" />
         </div>
       </div>
+    </div>
 
-      <div class="flex items-center gap-2 shrink-0">
-        <button
-          type="button"
-          id="resetSourceBtn"
-          title="Réinitialiser la base locale"
-          class="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-white hover:bg-slate-100 border border-slate-200 text-slate-600 transition"
-        >
-          <span>Réinitialiser</span>
-        </button>
-        <label for="sourceFileInput" class="cursor-pointer inline-flex items-center gap-2 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-blue-600 hover:bg-blue-700 text-white shadow-sm transition">
-          <span>Actualiser SOURCE (CSV / JSON)</span>
-        </label>
-        <input id="sourceFileInput" type="file" accept=".csv,.json,.txt" class="hidden" />
+    <!-- Panneau pour coller l'URL Google Sheet / Apps Script -->
+    <div id="sheetConfigPanel" class="sheet-panel hidden">
+      <div class="container">
+        <div class="sheet-card">
+          <h2 class="sheet-card-title">Connexion à votre Google Sheet (Drive personnel)</h2>
+          <p class="sheet-card-help">
+            Collez l'URL de votre Web App Google Apps Script (<code>https://script.google.com/macros/s/.../exec</code>) ou le lien d'export CSV de l'onglet <strong>SOURCE</strong>, puis cliquez sur <strong>Enregistrer et synchroniser</strong>.
+          </p>
+          <div class="sheet-form-row">
+            <input
+              id="sheetUrlInput"
+              type="url"
+              placeholder="https://script.google.com/macros/s/.../exec ou https://docs.google.com/.../export?format=csv"
+              class="input-url"
+            />
+            <button type="button" id="saveAndSyncSheetBtn" class="btn btn-primary">
+              Enregistrer et synchroniser
+            </button>
+          </div>
+        </div>
       </div>
     </div>
   </header>
 
-  <!-- Bandeau d'état / notification non bloquant -->
-  <div id="toastBanner" class="fixed bottom-5 right-5 z-50 hidden max-w-sm bg-slate-900 text-white text-xs sm:text-sm px-4 py-3 rounded-2xl shadow-lg border border-slate-700 transition">
+  <!-- Notification non bloquante -->
+  <div id="toastBanner" class="toast-banner hidden">
     <span id="toastMessage"></span>
   </div>
 
-  <main class="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-10">
-    <!-- Bloc de recherche central -->
-    <section class="max-w-3xl mx-auto bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-7">
-      <div class="text-center mb-6">
-        <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 mb-2">
-          Base SOURCE • Nom ou Code Prolog
-        </span>
-        <h2 class="text-xl sm:text-2xl font-bold text-slate-900">Trouver toutes les informations d'un magasin</h2>
-        <p class="text-sm text-slate-500 mt-1">
-          Saisissez un nom de magasin (ex. <span class="font-medium text-slate-700">AIRE S/LA LYS</span>), un code Prolog (ex. <span class="font-medium text-slate-700">70455</span>), un code Thalès ou un EAN.
-        </p>
-      </div>
+  <!-- Contenu principal -->
+  <main class="main-content">
+    <div class="container">
+      <section class="search-card">
+        <div class="search-header">
+          <span class="pill-badge">Base SOURCE • Nom ou Code Prolog</span>
+          <h2 class="search-title">Trouver toutes les informations d'un magasin</h2>
+          <p class="search-subtitle">
+            Saisissez un nom de magasin (ex. AIRE S/LA LYS), un code Prolog (ex. 70455), un code Thalès ou un EAN.
+          </p>
+        </div>
 
-      <form id="searchForm" class="relative" autocomplete="off">
-        <div class="flex flex-col sm:flex-row gap-2.5">
-          <div class="relative flex-1">
+        <form id="searchForm" class="search-row">
+          <div class="search-input-wrap">
             <input
               id="searchInput"
               type="text"
+              autocomplete="off"
               placeholder="Nom du magasin, code Prolog, Thalès ou EAN..."
-              aria-label="Nom du magasin ou code Prolog"
-              class="w-full px-4 py-3.5 pr-10 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:border-blue-600 focus:ring-4 focus:ring-blue-600/10 outline-none text-sm sm:text-base transition"
+              class="search-input"
             />
-            <button
-              type="button"
-              id="clearSearchBtn"
-              title="Effacer la recherche"
-              class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1 rounded-lg transition"
-            >
-              ✕
-            </button>
+            <button type="button" id="clearSearchBtn" title="Effacer" class="clear-btn hidden">&times;</button>
+            <div id="suggestionsBox" class="suggestions-box hidden"></div>
           </div>
-          <button
-            type="submit"
-            class="px-6 py-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white font-semibold text-sm sm:text-base shadow-sm transition shrink-0"
-          >
-            Rechercher
-          </button>
-        </div>
+          <button type="submit" class="btn btn-primary">Rechercher</button>
+        </form>
 
-        <!-- Liste des suggestions instantanées -->
-        <div
-          id="suggestionsBox"
-          class="hidden mt-2 bg-white border border-slate-200 rounded-2xl shadow-xl max-h-72 overflow-y-auto custom-scrollbar divide-y divide-slate-100"
-        ></div>
-      </form>
-
-      <!-- Filtres rapides légers -->
-      <div class="mt-4 pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500">
-        <div class="flex flex-wrap items-center gap-2">
-          <span class="font-medium text-slate-600">Format :</span>
-          <button type="button" data-filter-format="ALL" class="format-pill px-2.5 py-1 rounded-lg font-medium bg-blue-600 text-white transition">Tous</button>
-          <button type="button" data-filter-format="HYP" class="format-pill px-2.5 py-1 rounded-lg font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 transition">HYP</button>
-          <button type="button" data-filter-format="SUP" class="format-pill px-2.5 py-1 rounded-lg font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 transition">SUP</button>
-        </div>
-        <div id="matchCountText" class="text-slate-500">Prêt</div>
-      </div>
-    </section>
-
-    <!-- Message d'aide / absence de résultat -->
-    <section id="emptyStateSection" class="max-w-3xl mx-auto mt-6">
-      <div id="emptyStateCard" class="bg-white rounded-2xl border border-dashed border-slate-300 p-6 text-center text-sm text-slate-500">
-        Commencez à taper dans la barre de recherche ou cliquez dessus pour parcourir les magasins disponibles. Toute case vide s'affiche automatiquement en <span class="font-semibold text-slate-700">N/C</span>.
-      </div>
-    </section>
-
-    <!-- Fiche détaillée du magasin sélectionné -->
-    <section id="storeDetailSection" class="hidden mt-8 space-y-6">
-      <!-- En-tête fiche magasin -->
-      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-        <div>
-          <div class="flex flex-wrap items-center gap-2 mb-1.5">
-            <span id="detailPrologBadge" class="px-2.5 py-0.5 rounded-lg text-xs font-bold bg-blue-100 text-blue-800">Prolog : N/C</span>
-            <span id="detailFormatBadge" class="px-2.5 py-0.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700">Format : N/C</span>
-            <span id="detailIntFranBadge" class="px-2.5 py-0.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700">N/C</span>
+        <div class="filters-bar">
+          <div class="format-group">
+            <span>Format :</span>
+            <button type="button" data-filter-format="ALL" class="format-pill is-selected">Tous</button>
+            <button type="button" data-filter-format="HYP" class="format-pill">HYP</button>
+            <button type="button" data-filter-format="SUP" class="format-pill">SUP</button>
           </div>
-          <h3 id="detailStoreName" class="text-xl sm:text-2xl font-bold text-slate-900">Magasin</h3>
-          <p id="detailRegionLine" class="text-xs sm:text-sm text-slate-500 mt-1">Région : N/C • Groupe : N/C</p>
+          <span id="matchCountText">Prêt</span>
+        </div>
+      </section>
+
+      <!-- État initial / aucun résultat -->
+      <section id="emptyStateSection" class="empty-card">
+        <div id="emptyStateCard">
+          Commencez à taper dans la barre de recherche ou cliquez dessus pour parcourir les magasins disponibles. Toute case vide s'affiche automatiquement en <strong>N/C</strong>.
+        </div>
+      </section>
+
+      <!-- Fiche détaillée du magasin -->
+      <section id="storeDetailSection" class="detail-wrapper hidden">
+        <div class="store-hero">
+          <div>
+            <div class="hero-badges">
+              <span id="detailPrologBadge" class="badge badge-prolog">Prolog : N/C</span>
+              <span id="detailFormatBadge" class="badge">Format : N/C</span>
+              <span id="detailIntFranBadge" class="badge">N/C</span>
+            </div>
+            <h3 id="detailStoreName" class="store-hero-title">Magasin</h3>
+            <p id="detailRegionLine" class="store-hero-sub">Région : N/C • Groupe : N/C</p>
+          </div>
+
+          <div class="hero-actions">
+            <button type="button" id="toggleNcBtn" class="btn btn-secondary">Masquer les N/C</button>
+            <button type="button" id="copySummaryBtn" class="btn btn-primary">Copier la fiche</button>
+          </div>
         </div>
 
-        <div class="flex flex-wrap items-center gap-2 shrink-0">
-          <button
-            type="button"
-            id="toggleNcBtn"
-            class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 transition"
-          >
-            Masquer les N/C
-          </button>
-          <button
-            type="button"
-            id="copySummaryBtn"
-            class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium bg-blue-600 hover:bg-blue-700 text-white transition"
-          >
-            Copier la fiche
-          </button>
-        </div>
-      </div>
-
-      <div id="sectionsContainer" class="space-y-5"></div>
-    </section>
+        <div id="sectionsContainer" class="sections-stack"></div>
+      </section>
+    </div>
   </main>
 
   <script>
+    // Liste complète des colonnes attendues dans l'onglet SOURCE
     const SOURCE_COLUMNS = [
       "Format",
       "Int_Fran",
@@ -234,6 +760,7 @@
       "Mail Manager Performance Financière"
     ];
 
+    // Organisation des rubriques de la fiche magasin
     const SECTIONS_CONFIG = [
       {
         title: "Informations générales & direction",
@@ -276,7 +803,10 @@
           { col: "Entrepôt Boucherie", label: "Entrepôt Boucherie", kind: "text" }
         ]
       },
-      { title: "Heures de télécollecte", subtitle: "Horaires de télécollecte par entrepôt", fields: [
+      {
+        title: "Heures de télécollecte",
+        subtitle: "Horaires de télécollecte par entrepôt",
+        fields: [
           { col: "Heures télécollecte Ent. Epicerie", label: "Télécollecte Épicerie", kind: "text" },
           { col: "Heures télécollecte Ent. Frais", label: "Télécollecte Frais", kind: "text" },
           { col: "Heures télécollecte Ent. Brasserie", label: "Télécollecte Brasserie", kind: "text" },
@@ -287,8 +817,12 @@
           { col: "Heures télécollecte Ent. F&L", label: "Télécollecte F&L", kind: "text" },
           { col: "Heures télécollecte Ent. Marée", label: "Télécollecte Marée", kind: "text" },
           { col: "Heures télécollecte Ent. Boucherie", label: "Télécollecte Boucherie", kind: "text" }
-        ] },
-        { title: "Services clients & contacts", subtitle: "Assistance et adresses mail des managers / responsables", fields: [
+        ]
+      },
+      {
+        title: "Services clients & contacts",
+        subtitle: "Assistance et adresses mail des managers / responsables",
+        fields: [
           { col: "Service clients central (FR_Appro)", label: "Service clients central (FR_Appro)", kind: "phone" },
           { col: "Service clients MJB", label: "Service clients MJB", kind: "phone" },
           { col: "Service clients magasins région", label: "Service clients magasins région", kind: "phone" },
@@ -313,13 +847,11 @@
           { col: "Mail Manager Epicerie", label: "Mail Manager Epicerie", kind: "email" },
           { col: "Mail Manager Parapharmacie", label: "Mail Manager Parapharmacie", kind: "email" },
           { col: "Mail Manager Performance Financière", label: "Mail Manager Performance Financière", kind: "email" }
-        ] }
+        ]
+      }
     ];
 
-    /**
-     * Jeu de démonstration représentatif de SOURCE (incluant AIRE S/LA LYS et des fiches partiellement vides).
-     * Utilisable immédiatement en prévisualisation et remplaçable en 1 clic via "Actualiser SOURCE (CSV / JSON)".
-     */
+    // Données d'exemple initiales tant qu'aucune synchronisation ou import n'a été effectué
     const INITIAL_SAMPLE_STORES = [
       {
         Format: "HYP",
@@ -337,54 +869,10 @@
         "Email Directeur": "frederic_roger@carrefour.com",
         "Prenom Nom DTI/DTF": "Delphine LAMOUR",
         "Conseiller de Franchise / DR": "Non",
-        "Prénom NOM partenaire (si différent du Directeur)": "N/C",
-        "Email Partenaire (si différent du Directeur)": "N/C",
         COF: "Lyace Bensalem",
         "Entrepôt Epicerie": "239 (Vendin 2)",
         "Entrepôt Frais": "699 (Lens)",
-        "Entrepôt Brasserie": "435 (Vendin 1)",
-        "Entrepôt Alcool": "542 (Epaux C FS)",
-        "Entrepôt Non Al": "676 (Artenay)",
-        "Entrepôt Surgelés": "586 (Montsoult)",
-        "Entrepôt C. (Parf/Pdts ethniques)": "542 (Epaux C FS)",
-        "Nom Entrepôt Textile": "293 (Le Coudray)",
-        "Entrepôt F&L": "N/C",
-        "Entrepôt Marée": "N/C",
-        "Entrepôt Boucherie": "N/C",
-        "Heures télécollecte Ent. Epicerie": "4H30",
-        "Heures télécollecte Ent. Frais": "4H30",
-        "Heures télécollecte Ent. Brasserie": "4H30",
-        "Heures télécollecte Ent. Alcool": "4H30",
-        "Heures télécollecte Ent. Non Al": "9h45",
-        "Heures télécollecte Ent. Surgelés": "4H30",
-        "Heures télécollecte Ent. C (Parf/Pdts ethniques)": "4H30",
-        "Heures télécollecte Ent. F&L": "N/C",
-        "Heures télécollecte Ent. Marée": "N/C",
-        "Heures télécollecte Ent. Boucherie": "N/C",
-        "Service clients central (FR_Appro)": "01.64.85.33.90",
-        "Service clients MJB": "05.57.62.43.50",
-        "Service clients magasins région": "03.91.83.82.74",
-        "Service clients Non alimentaire": "02.38.15.42.08",
-        "Numéro Téléphone Entrepôt AB": "03.21.77.49.99",
-        "Numéro Téléphone Entrepôt Frais": "03.21.77.49.99",
-        "Numéro Téléphone Entrepôt Brasserie": "03.21.77.49.99",
-        "Numéro Téléphone Entrepôt Alcool": "03.21.77.49.99",
-        "Numéro Téléphone Entrepôt Non Alimentaire": "03.21.77.49.99",
-        "Numéro Téléphone Entrepôt Surgelés": "03.21.77.49.99",
-        "Numéro Téléphone Entrepôt C": "03.21.77.49.99",
-        "Numéro Téléphone Entrepôt Textile": "01.69.90.69.57",
-        "Mail Responsable de Pôle Ambiance Marché": "julien_pinel@carrefour.com\nwilliam_seux@carrefour.com",
-        "Mail Manager Poissonnerie": "William_seux@carrefour.com",
-        "Mail Manager F&L": "William_seux@carrefour.com",
-        "Mail Manager Boucherie": "Julien_pinel@carrefour.com",
-        "Mail Manager PLS": "stephane_courtin@carrefour.com",
-        "Mail Responsable de Pôles OP's": "sabine_messmer@carrefour.com",
-        "Mail Manager Liquide": "sabine_messmer@carrefour.com",
-        "Mail Manager Droguerie": "sabine_messmer@carrefour.com",
-        "Mail Manager Parfumerie": "sabine_messmer@carrefour.com",
-        "Mail Manager Epicerie": "sabine_messmer@carrefour.com",
-        "Mail Manager Parapharmacie": "N/C",
-        "Mail Manager Performance Financière": "cindy_moulin@carrefour.com"
+        "Heures télécollecte Ent. Epicerie": "4H30"
       },
       {
         Format: "SUP",
@@ -403,40 +891,24 @@
         EAN_Mag: "3020476121400",
         Code_Thales: "HF7224",
         Prolog: "23701",
-        "Téléphone Magasin": "04.95.20.11.00",
-        "Prénom NOM DM": "Jean-Luc MOREAU",
-        "Email Directeur": "jl_moreau@franchise.carrefour.com",
-        "Entrepôt Epicerie": "202 (Les Arcs)",
-        "Heures télécollecte Ent. Epicerie": "04:30"
-      },
-      {
-        Format: "SUP",
-        Int_Fran: "FRANCHISES",
-        regionMkt: "ATLANTIQUE",
-        Label_Magasin: "AIRE S/L'ADOUR",
-        EAN_Mag: "3021080441100",
-        Code_Thales: "SP4102",
-        Prolog: "25685",
-        "Téléphone Magasin": "05.58.71.60.00",
-        "Entrepôt Frais": "191 (Cestas Frais)"
+        "Téléphone Magasin": "04.95.20.11.00"
       }
     ];
 
     const STORAGE_KEY = "recherche_info_magasin_source_v1";
+    const SHEET_URL_KEY = "recherche_info_magasin_sheet_url_v1";
 
     const state = {
       stores: [],
       selectedStore: null,
       formatFilter: "ALL",
-      sourceLabel: "Données exemple (SOURCE)",
+      sourceLabel: "Données exemple SOURCE",
       hideNC: false,
       activeSuggestionIndex: -1,
       currentSuggestions: []
     };
 
-    /**
-     * Normalise toute valeur vide, nulle ou "nan" vers "N/C".
-     */
+    // Convertit toute valeur vide en "N/C"
     function toNC(val) {
       if (val === null || val === undefined) return "N/C";
       const str = String(val).trim();
@@ -446,9 +918,6 @@
       return str;
     }
 
-    /**
-     * Normalise un enregistrement brut selon SOURCE_COLUMNS.
-     */
     function normalizeRecord(raw) {
       const clean = {};
       for (const col of SOURCE_COLUMNS) {
@@ -457,9 +926,6 @@
       return clean;
     }
 
-    /**
-     * Normalise une chaîne pour la recherche (sans accents, minuscules, ponctuation/prépositions assouplies).
-     */
     function normalizeSearchText(str) {
       return String(str || "")
         .toLowerCase()
@@ -471,19 +937,13 @@
         .trim();
     }
 
-    /**
-     * Normalise un code numérique (ex. Prolog / EAN / ID) en ignorant les zéros en tête si applicable.
-     */
     function normalizeCode(str) {
       const cleaned = normalizeSearchText(str).replace(/\s+/g, "");
       if (!cleaned) return "";
-      const strippedLeadingZeros = cleaned.replace(/^0+/, "");
-      return strippedLeadingZeros || "0";
+      const stripped = cleaned.replace(/^0+/, "");
+      return stripped || "0";
     }
 
-    /**
-     * Affiche un message discret en bas à droite sans utiliser alert().
-     */
     let toastTimer = null;
     function showToast(msg) {
       const banner = document.getElementById("toastBanner");
@@ -494,12 +954,9 @@
       clearTimeout(toastTimer);
       toastTimer = setTimeout(() => {
         banner.classList.add("hidden");
-      }, 2800);
+      }, 3000);
     }
 
-    /**
-     * Copie du texte dans le presse-papiers avec fallback compatible iframe.
-     */
     function copyToClipboard(text, label = "Valeur") {
       const value = String(text || "").trim();
       if (!value || value === "N/C") {
@@ -523,9 +980,14 @@
       }
     }
 
-    /**
-     * Parse un CSV simple ou multi-lignes en tenant compte des guillemets.
-     */
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
     function parseCSV(csvText) {
       const rows = [];
       let currentRow = [];
@@ -576,10 +1038,38 @@
       });
     }
 
-    /**
-     * Filtre les magasins selon la requête et le filtre Format.
-     * Priorise les correspondances sur tous les mots, et propose aussi les correspondances partielles utiles.
-     */
+    // Charge et sauvegarde localement les magasins normalisés
+    function loadStoresData(rawList, sourceName = "SOURCE", persist = true) {
+      const normalized = (Array.isArray(rawList) ? rawList : []).map(normalizeRecord);
+      state.stores = normalized;
+      state.sourceLabel = sourceName;
+
+      const statusEl = document.getElementById("sourceStatusText");
+      if (statusEl) {
+        statusEl.textContent = `${sourceName} • ${normalized.length} magasin${normalized.length > 1 ? "s" : ""}`;
+      }
+
+      if (persist) {
+        try {
+          if (window.localStorage) {
+            const nowLabel = new Date().toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+            window.localStorage.setItem(
+              STORAGE_KEY,
+              JSON.stringify({
+                stores: normalized,
+                sourceLabel: sourceName,
+                updatedAt: nowLabel
+              })
+            );
+          }
+        } catch (err) {
+          // ignore storage quota errors
+        }
+      }
+
+      renderSuggestions();
+    }
+
     function getMatchingStores(query) {
       const qRaw = String(query || "").trim();
       const qNorm = normalizeSearchText(qRaw);
@@ -637,35 +1127,22 @@
         return false;
       });
 
-      if (strictMatches.length > 0) {
-        return strictMatches;
-      }
-
-      // Secours si l'utilisateur a ajouté un complément (ex. "aubigny en artois" alors que le libellé est "AUBIGNY")
+      if (strictMatches.length > 0) return strictMatches;
       return filteredByFormat.filter((store) => activeTokens.some((tok) => storeMatchesToken(store, tok)));
     }
 
-    /**
-     * Met à jour le surlignage visuel de la suggestion sélectionnée au clavier.
-     */
     function highlightSuggestionItem() {
       const box = document.getElementById("suggestionsBox");
       if (!box) return;
       const items = box.querySelectorAll(".suggestion-item");
       items.forEach((el, idx) => {
-        const isActive = idx === state.activeSuggestionIndex;
-        el.classList.toggle("bg-blue-50", isActive);
-        el.classList.toggle("ring-1", isActive);
-        el.classList.toggle("ring-blue-300", isActive);
-        if (isActive) {
+        el.classList.toggle("is-active", idx === state.activeSuggestionIndex);
+        if (idx === state.activeSuggestionIndex) {
           el.scrollIntoView({ block: "nearest" });
         }
       });
     }
 
-    /**
-     * Met à jour l'affichage des suggestions sous le champ de recherche.
-     */
     function renderSuggestions() {
       const input = document.getElementById("searchInput");
       const box = document.getElementById("suggestionsBox");
@@ -693,7 +1170,7 @@
       if (matches.length === 0) {
         state.currentSuggestions = [];
         state.activeSuggestionIndex = -1;
-        box.innerHTML = `<div class="px-4 py-3.5 text-sm text-slate-500">Aucun magasin trouvé pour « ${escapeHtml(query)} ».</div>`;
+        box.innerHTML = `<div class="suggestion-item">Aucun magasin trouvé pour « ${escapeHtml(query)} ».</div>`;
         box.classList.remove("hidden");
         return;
       }
@@ -705,18 +1182,14 @@
       box.innerHTML = limited
         .map(
           (store, idx) => `
-          <button
-            type="button"
-            data-store-index="${idx}"
-            class="suggestion-item w-full text-left px-4 py-3 hover:bg-blue-50/70 focus:bg-blue-50 outline-none flex items-center justify-between gap-3 transition"
-          >
-            <div class="min-w-0">
-              <div class="font-semibold text-sm text-slate-900 truncate">${escapeHtml(store.Label_Magasin)}</div>
-              <div class="text-xs text-slate-500 truncate">${escapeHtml(store.regionMkt)} • ${escapeHtml(store.Int_Fran)}</div>
+          <button type="button" data-store-index="${idx}" class="suggestion-item">
+            <div>
+              <div style="font-weight:700;font-size:14px;">${escapeHtml(store.Label_Magasin)}</div>
+              <div style="font-size:12px;color:#64748b;">${escapeHtml(store.regionMkt)} • ${escapeHtml(store.Int_Fran)}</div>
             </div>
-            <div class="flex items-center gap-2 shrink-0">
-              <span class="px-2 py-0.5 rounded-md text-xs font-semibold bg-slate-100 text-slate-700">${escapeHtml(store.Format)}</span>
-              <span class="px-2 py-0.5 rounded-md text-xs font-bold bg-blue-100 text-blue-800">${escapeHtml(store.Prolog)}</span>
+            <div style="display:flex;gap:6px;flex-shrink:0;">
+              <span class="badge">${escapeHtml(store.Format)}</span>
+              <span class="badge badge-prolog">${escapeHtml(store.Prolog)}</span>
             </div>
           </button>
         `
@@ -727,9 +1200,7 @@
         btn.addEventListener("click", () => {
           const idx = Number(btn.getAttribute("data-store-index"));
           const chosen = state.currentSuggestions[idx];
-          if (chosen) {
-            selectStore(chosen);
-          }
+          if (chosen) selectStore(chosen);
         });
       });
 
@@ -737,24 +1208,10 @@
       box.classList.remove("hidden");
     }
 
-    /**
-     * Échappe les caractères spéciaux HTML.
-     */
-    function escapeHtml(str) {
-      return String(str || "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
-    }
-
-    /**
-     * Formate une valeur de champ (avec gestion N/C et garde-fou email vs téléphone).
-     */
     function formatFieldHtml(field, rawValue) {
       const val = toNC(rawValue);
       if (val === "N/C") {
-        return `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-semibold bg-slate-100 text-slate-500">N/C</span>`;
+        return `<span class="nc-chip">N/C</span>`;
       }
 
       const looksLikeEmail = /@/.test(val);
@@ -766,32 +1223,51 @@
 
       if (kind === "email" || kind === "phone") {
         return `
-          <div class="flex items-start justify-between gap-2">
-            <div class="space-y-1 text-sm font-medium text-slate-900 break-all">
-              ${lines.map((line) => `<div>${escapeHtml(line)}</div>`).join("")}
-            </div>
+          <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;">
+            <div class="field-value">${lines.map((l) => `<div>${escapeHtml(l)}</div>`).join("")}</div>
             <button
               type="button"
               data-copy-value="${escapeHtml(lines.join("\n"))}"
               data-copy-label="${escapeHtml(field.label)}"
-              class="copy-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 shrink-0 transition"
-            >
-              Copier
-            </button>
+              class="copy-mini-btn"
+            >Copier</button>
           </div>
         `;
       }
 
-      if (kind === "code") {
-        return `<span class="font-mono text-sm font-semibold text-slate-900">${escapeHtml(val)}</span>`;
-      }
-
-      return `<div class="text-sm font-medium text-slate-900 break-words">${escapeHtml(val)}</div>`;
+      return `<div class="field-value">${escapeHtml(val)}</div>`;
     }
 
-    /**
-     * Affiche la fiche détaillée du magasin sélectionné.
-     */
+    function copySectionBlock(secIdx) {
+      const store = state.selectedStore;
+      const sec = SECTIONS_CONFIG[secIdx];
+      if (!store || !sec) return;
+
+      const lines = [`${store.Label_Magasin} (Prolog ${store.Prolog}) — ${sec.title}`];
+      sec.fields.forEach((f) => {
+        const val = toNC(store[f.col]);
+        if (state.hideNC && val === "N/C") return;
+        lines.push(`${f.label} : ${val}`);
+      });
+      copyToClipboard(lines.join("\n"), sec.title);
+    }
+
+    function copyStoreSummary() {
+      const store = state.selectedStore;
+      if (!store) return;
+
+      const lines = [`=== ${store.Label_Magasin} (Prolog : ${store.Prolog}) ===`];
+      SECTIONS_CONFIG.forEach((sec) => {
+        lines.push(`\n[${sec.title}]`);
+        sec.fields.forEach((f) => {
+          const val = toNC(store[f.col]);
+          if (state.hideNC && val === "N/C") return;
+          lines.push(`- ${f.label} : ${val}`);
+        });
+      });
+      copyToClipboard(lines.join("\n"), "Fiche magasin complète");
+    }
+
     function selectStore(store) {
       state.selectedStore = store;
       const input = document.getElementById("searchInput");
@@ -799,22 +1275,17 @@
       const emptySection = document.getElementById("emptyStateSection");
       const detailSection = document.getElementById("storeDetailSection");
 
-      if (input) {
-        input.value = `${store.Label_Magasin} (${store.Prolog})`;
-      }
-      if (box) {
-        box.classList.add("hidden");
-      }
-      if (emptySection) {
-        emptySection.classList.add("hidden");
-      }
+      if (input) input.value = `${store.Label_Magasin} (${store.Prolog})`;
+      if (box) box.classList.add("hidden");
+      if (emptySection) emptySection.classList.add("hidden");
       if (!detailSection) return;
 
       document.getElementById("detailPrologBadge").textContent = `Prolog : ${toNC(store.Prolog)}`;
       document.getElementById("detailFormatBadge").textContent = `Format : ${toNC(store.Format)}`;
       document.getElementById("detailIntFranBadge").textContent = toNC(store.Int_Fran);
       document.getElementById("detailStoreName").textContent = toNC(store.Label_Magasin);
-      document.getElementById("detailRegionLine").textContent = `Région : ${toNC(store.regionMkt)} • Groupe : ${toNC(store["Groupe Régions"])}`;
+      document.getElementById("detailRegionLine").textContent =
+        `Région : ${toNC(store.regionMkt)} • Groupe : ${toNC(store["Groupe Régions"])}`;
 
       const toggleNcBtn = document.getElementById("toggleNcBtn");
       if (toggleNcBtn) {
@@ -822,148 +1293,159 @@
       }
 
       const sectionsContainer = document.getElementById("sectionsContainer");
-      sectionsContainer.innerHTML = SECTIONS_CONFIG.map(
-        (sec, secIdx) => {
-          const visibleFields = sec.fields.filter((f) => {
-            if (!state.hideNC) return true;
-            return toNC(store[f.col]) !== "N/C";
-          });
+      sectionsContainer.innerHTML = SECTIONS_CONFIG.map((sec, secIdx) => {
+        const visibleFields = sec.fields.filter((f) => (!state.hideNC ? true : toNC(store[f.col]) !== "N/C"));
 
-          return `
-            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
-              <div class="mb-4 pb-3 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-                <div>
-                  <h4 class="text-base font-bold text-slate-900">${escapeHtml(sec.title)}</h4>
-                  <p class="text-xs text-slate-500 mt-0.5">${escapeHtml(sec.subtitle)}</p>
-                </div>
-                <button
-                  type="button"
-                  data-sec-index="${secIdx}"
-                  class="copy-section-btn self-start sm:self-auto px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 transition"
-                >
-                  Copier le bloc
-                </button>
+        return `
+          <div class="section-card">
+            <div class="section-head">
+              <div>
+                <h4 class="section-title">${escapeHtml(sec.title)}</h4>
+                <p class="section-sub">${escapeHtml(sec.subtitle)}</p>
               </div>
-              ${
-                visibleFields.length === 0
-                  ? `<div class="text-xs text-slate-500 py-2">Toutes les informations de cette section sont en <span class="font-semibold">N/C</span>.</div>`
-                  : `<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
-                      ${visibleFields
-                        .map(
-                          (f) => `
-                          <div class="p-3.5 rounded-xl bg-slate-50/80 border border-slate-200/70">
-                            <div class="text-xs font-medium text-slate-500 mb-1.5">${escapeHtml(f.label)}</div>
-                            ${formatFieldHtml(f, store[f.col])}
-                          </div>
-                        `
-                        )
-                        .join("")}
-                    </div>`
-              }
+              <button type="button" data-sec-index="${secIdx}" class="copy-mini-btn copy-section-btn">
+                Copier le bloc
+              </button>
             </div>
-          `;
-        }
-      ).join("");
+            ${
+              visibleFields.length === 0
+                ? `<div class="field-value" style="color:#64748b;">Toutes les informations de cette section sont en N/C.</div>`
+                : `<div class="fields-grid">
+                    ${visibleFields
+                      .map(
+                        (f) => `
+                        <div class="field-box">
+                          <div class="field-label">${escapeHtml(f.label)}</div>
+                          ${formatFieldHtml(f, store[f.col])}
+                        </div>
+                      `
+                      )
+                      .join("")}
+                  </div>`
+            }
+          </div>
+        `;
+      }).join("");
 
-      sectionsContainer.querySelectorAll(".copy-btn").forEach((btn) => {
+      sectionsContainer.querySelectorAll(".copy-mini-btn[data-copy-value]").forEach((btn) => {
         btn.addEventListener("click", () => {
-          copyToClipboard(btn.getAttribute("data-copy-value"), btn.getAttribute("data-copy-label"));
+          copyToClipboard(btn.getAttribute("data-copy-value"), btn.getAttribute("data-copy-label") || "Valeur");
         });
       });
 
       sectionsContainer.querySelectorAll(".copy-section-btn").forEach((btn) => {
         btn.addEventListener("click", () => {
-          const secIdx = Number(btn.getAttribute("data-sec-index"));
-          const sec = SECTIONS_CONFIG[secIdx];
-          if (!sec) return;
-          const lines = sec.fields.map((f) => `${f.label} : ${toNC(store[f.col])}`);
-          copyToClipboard(
-            `${toNC(store.Label_Magasin)} (${toNC(store.Prolog)}) — ${sec.title}\n${lines.join("\n")}`,
-            `Bloc ${sec.title}`
-          );
+          copySectionBlock(Number(btn.getAttribute("data-sec-index")));
         });
       });
 
       detailSection.classList.remove("hidden");
     }
 
-    /**
-     * Copie un résumé complet du magasin sélectionné dans le presse-papiers.
-     */
-    function copyStoreSummary() {
-      const store = state.selectedStore;
-      if (!store) {
-        showToast("Aucun magasin sélectionné");
+    function getSheetUrl() {
+      try {
+        return (window.localStorage && window.localStorage.getItem(SHEET_URL_KEY)) || "";
+      } catch (err) {
+        return "";
+      }
+    }
+
+    function setSheetUrl(url) {
+      try {
+        if (window.localStorage) {
+          if (url) {
+            window.localStorage.setItem(SHEET_URL_KEY, url.trim());
+          } else {
+            window.localStorage.removeItem(SHEET_URL_KEY);
+          }
+        }
+      } catch (err) {
+        // ignore storage errors
+      }
+    }
+
+    async function syncFromGoogleSheet(customUrl) {
+      const targetUrl = String(customUrl || getSheetUrl() || "").trim();
+      if (!targetUrl) {
+        document.getElementById("sheetConfigPanel")?.classList.remove("hidden");
+        document.getElementById("sheetUrlInput")?.focus();
+        showToast("Collez d'abord l'URL de votre Google Sheet / Apps Script");
         return;
       }
-      const lines = [
-        `${toNC(store.Label_Magasin)} | Prolog : ${toNC(store.Prolog)} | Format : ${toNC(store.Format)} | ${toNC(store.Int_Fran)}`,
-        `Région : ${toNC(store.regionMkt)} | Groupe : ${toNC(store["Groupe Régions"])} | Tél : ${toNC(store["Téléphone Magasin"])}`,
-        `Directeur (DM) : ${toNC(store["Prénom NOM DM"])} (${toNC(store["Email Directeur"])})`
-      ];
-      SECTIONS_CONFIG.forEach((sec) => {
-        lines.push(`\n--- ${sec.title} ---`);
-        sec.fields.forEach((f) => {
-          lines.push(`${f.label} : ${toNC(store[f.col])}`);
-        });
-      });
-      copyToClipboard(lines.join("\n"), "Résumé magasin");
-    }
 
-    /**
-     * Charge ou met à jour la liste des magasins dans l'application.
-     */
-    function loadStoresData(rawItems, sourceName, persistToStorage = false) {
-      const normalized = (Array.isArray(rawItems) ? rawItems : []).map(normalizeRecord);
-      state.stores = normalized;
-      state.sourceLabel = sourceName || "SOURCE";
-      document.getElementById("sourceStatusText").textContent = `${state.sourceLabel} • ${state.stores.length} magasins`;
+      setSheetUrl(targetUrl);
+      showToast("Synchronisation Google Sheet en cours...");
 
-      const resetBtn = document.getElementById("resetSourceBtn");
-      if (resetBtn) {
-        try {
-          const hasSaved = Boolean(window.localStorage && window.localStorage.getItem(STORAGE_KEY));
-          resetBtn.classList.toggle("hidden", !hasSaved);
-          resetBtn.classList.toggle("sm:inline-flex", hasSaved);
-        } catch (err) {
-          resetBtn.classList.add("hidden");
+      try {
+        const response = await fetch(targetUrl, { cache: "no-store" });
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}`);
         }
-      }
-
-      if (persistToStorage) {
-        try {
-          if (window.localStorage) {
-            window.localStorage.setItem(
-              STORAGE_KEY,
-              JSON.stringify({
-                sourceLabel: state.sourceLabel,
-                updatedAt: new Date().toLocaleDateString("fr-FR"),
-                stores: normalized
-              })
-            );
+        const text = await response.text();
+        const trimmed = text.trim();
+        let parsed = [];
+        if (trimmed.startsWith("[")) {
+          parsed = JSON.parse(trimmed);
+        } else if (trimmed.startsWith("{")) {
+          const obj = JSON.parse(trimmed);
+          if (obj.error) {
+            throw new Error(obj.error);
           }
-        } catch (err) {
-          showToast("Données chargées en mémoire (stockage local saturé)");
+          parsed = Array.isArray(obj.stores) ? obj.stores : Array.isArray(obj.data) ? obj.data : [];
+        } else {
+          parsed = parseCSV(trimmed);
         }
-      }
 
-      if (state.selectedStore) {
-        const refreshed = normalized.find(
-          (m) => m.Prolog === state.selectedStore.Prolog && m.Label_Magasin === state.selectedStore.Label_Magasin
-        ) || normalized.find((m) => m.Prolog === state.selectedStore.Prolog);
-        if (refreshed) {
-          selectStore(refreshed);
+        if (!parsed.length) {
+          showToast("Aucune ligne détectée dans la réponse Google Sheet");
+          return;
         }
-      }
 
-      renderSuggestions();
+        loadStoresData(parsed, "Google Sheet SOURCE", true);
+        document.getElementById("sheetConfigPanel")?.classList.add("hidden");
+        showToast(`${parsed.length} magasins synchronisés depuis Google Sheet`);
+      } catch (err) {
+        showToast(`Erreur de synchro : ${err.message || "vérifiez l'accès au lien"}`);
+      }
     }
 
-    /**
-     * Initialisation des événements et chargement initial.
-     */
     function initApp() {
       try {
+        const sheetUrlInput = document.getElementById("sheetUrlInput");
+        const toggleSheetConfigBtn = document.getElementById("toggleSheetConfigBtn");
+        const saveAndSyncSheetBtn = document.getElementById("saveAndSyncSheetBtn");
+        const syncSheetBtn = document.getElementById("syncSheetBtn");
+
+        if (sheetUrlInput) {
+          sheetUrlInput.value = getSheetUrl();
+        }
+
+        if (toggleSheetConfigBtn) {
+          toggleSheetConfigBtn.addEventListener("click", () => {
+            const panel = document.getElementById("sheetConfigPanel");
+            if (panel) {
+              panel.classList.toggle("hidden");
+              if (!panel.classList.contains("hidden") && sheetUrlInput) {
+                sheetUrlInput.value = getSheetUrl();
+                sheetUrlInput.focus();
+              }
+            }
+          });
+        }
+
+        if (saveAndSyncSheetBtn) {
+          saveAndSyncSheetBtn.addEventListener("click", () => {
+            const val = sheetUrlInput ? sheetUrlInput.value.trim() : "";
+            syncFromGoogleSheet(val);
+          });
+        }
+
+        if (syncSheetBtn) {
+          syncSheetBtn.addEventListener("click", () => {
+            syncFromGoogleSheet();
+          });
+        }
+
         let loadedFromStorage = false;
         try {
           if (window.localStorage) {
@@ -1090,10 +1572,7 @@
           btn.addEventListener("click", () => {
             state.formatFilter = btn.getAttribute("data-filter-format") || "ALL";
             document.querySelectorAll(".format-pill").forEach((b) => {
-              const active = b === btn;
-              b.className = active
-                ? "format-pill px-2.5 py-1 rounded-lg font-medium bg-blue-600 text-white transition"
-                : "format-pill px-2.5 py-1 rounded-lg font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 transition";
+              b.classList.toggle("is-selected", b === btn);
             });
             renderSuggestions();
           });
